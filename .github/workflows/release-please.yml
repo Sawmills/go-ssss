@@ -19,7 +19,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v5
         with:
-          go-version: '1.18'
+          go-version: "1.18"
 
       - name: Run tests
         run: go test -v ./...
@@ -27,8 +27,22 @@ jobs:
   release-please:
     needs: test
     # trunk-ignore(actionlint/runner-label): Existing Namespace profile
-    runs-on: namespace-profile-sawmills-runner
+    runs-on: >-
+      ${{ github.repository == 'Sawmills/go-ssss' &&
+      vars.RUNNER_PROVIDER == 'runson' &&
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/main' &&
+      format('runs-on={0}/cpu=4/ram=8/family=c8a.xlarge/image=ubuntu24-full-x64/spot=false/retry=false/ssh=false', github.run_id) ||
+      'namespace-profile-sawmills-runner' }}
+    env:
+      NODE_USE_ENV_PROXY: "1"
     steps:
-      - uses: googleapis/release-please-action@v4
+      - name: Configure RunsOn environment
+        if: ${{ startsWith(runner.name, 'runs-on--') }}
+        uses: runs-on/action@284bff869d4a825f778ac7c38e50f1e31ef198fd # v2.6.0
         with:
-          release-type: go 
+          show_env: false
+
+      - uses: googleapis/release-please-action@16a9c90856f42705d54a6fda1823352bdc62cf38 # v4
+        with:
+          release-type: go
